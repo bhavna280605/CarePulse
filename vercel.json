@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npx prisma db push && npm run build",
+  "outputDirectory": ".next",
+  "framework": "nextjs"
+}

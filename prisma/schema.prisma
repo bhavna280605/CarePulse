@@ -1,0 +1,134 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  role          String    @default("PATIENT")
+  phone         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  doctorProfile DoctorProfile?
+  patientAppointments Appointment[] @relation("PatientAppointments")
+  doctorAppointments  Appointment[] @relation("DoctorAppointments")
+}
+
+model DoctorProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialisation  String
+  bio             String?
+  workingHoursStart String @default("09:00")
+  workingHoursEnd   String @default("17:00")
+  slotDurationMins  Int    @default(30)
+  roomNumber        String @default("Suite 101")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  leaves          DoctorLeave[]
+  slotHolds       SlotHold[]
+}
+
+model DoctorLeave {
+  id              String   @id @default(uuid())
+  doctorId        String
+  doctorProfile   DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startDate       DateTime
+  endDate         DateTime
+  reason          String
+  affectedBookings Int     @default(0)
+  createdAt       DateTime @default(now())
+}
+
+model SlotHold {
+  id              String   @id @default(uuid())
+  doctorId        String
+  doctorProfile   DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId       String
+  slotTime        DateTime
+  expiresAt       DateTime
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now())
+}
+
+model Appointment {
+  id              String   @id @default(uuid())
+  patientId       String
+  patient         User     @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctorId        String
+  doctor          User     @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  slotTime        DateTime
+  durationMins    Int      @default(30)
+  status          String   @default("CONFIRMED")
+  googleCalendarEventId String?
+  cancelReason    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  preVisitSummary  PreVisitSummary?
+  postVisitSummary PostVisitSummary?
+  medicationReminders MedicationReminder[]
+}
+
+model PreVisitSummary {
+  id                 String       @id @default(uuid())
+  appointmentId      String       @unique
+  appointment        Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  symptomsText       String
+  onsetDays          Int          @default(1)
+  severityRating     Int          @default(5)
+  priorConditions    String?
+  urgency            String       @default("MEDIUM")
+  chiefComplaint     String
+  suggestedQuestions String
+  isFallback         Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+}
+
+model PostVisitSummary {
+  id                 String      @id @default(uuid())
+  appointmentId      String      @unique
+  appointment        Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  clinicalNotes      String
+  diagnosis          String
+  patientSummary     String
+  medicationSchedule String
+  followUpSteps      String
+  isFallback         Boolean     @default(false)
+  createdAt          DateTime    @default(now())
+}
+
+model MedicationReminder {
+  id             String      @id @default(uuid())
+  appointmentId String
+  appointment    Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  medicationName String
+  dosage         String
+  frequency      String
+  scheduledFor   DateTime
+  status         String      @default("PENDING")
+  attempts       Int         @default(0)
+  lastAttemptAt  DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime    @default(now())
+}
+
+model NotificationLog {
+  id            String   @id @default(uuid())
+  recipientEmail String
+  type           String
+  subject        String
+  content        String
+  status         String   @default("SENT")
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+}
