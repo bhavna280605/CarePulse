@@ -2,11 +2,18 @@
   "name": "unthinkablehelathcare",
   "version": "0.1.0",
   "private": true,
+
+  "npmConfig": {
+    "scripts-prepend-node-path": true,
+    "ignore-scripts": false
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "postinstall": "prisma generate",
+    "vercel-build": "next build",
     "db:push": "prisma db push",
     "db:seed": "npx tsx prisma/seed.ts",
     "package": "node scripts/package-zip.js"
